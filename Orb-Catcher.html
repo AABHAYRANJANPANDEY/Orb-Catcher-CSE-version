@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Orb Catcher – CSE Edition</title>
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        user-select: none;
+    }
+
+    body {
+        background: #080810;
+        font-family: Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        overflow: hidden;
+        color: white;
+    }
+
+    #gameContainer {
+        width: 500px;
+        height: 700px;
+        background: #101020;
+        border: 3px solid #444;
+        position: relative;
+        overflow: hidden;
+        border-radius: 12px;
+    }
+
+    #player {
+        width: 80px;
+        height: 20px;
+        background: linear-gradient(90deg, #4be1ff, #008cff);
+        position: absolute;
+        bottom: 20px;
+        left: 210px;
+        border-radius: 10px;
+        transition: transform 0.05s;
+    }
+
+    .orb, .shard {
+        width: 55px;
+        height: 55px;
+        border-radius: 50%;
+        position: absolute;
+        color: white;
+        font-size: 12px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 5px;
+    }
+
+    .orb {
+    background: radial-gradient(circle, #e8faff, #0099cc);
+    box-shadow: 0 0 3px #66d9ff;
+}
+
+
+    .shard {
+        background: radial-gradient(circle, #ff9d9d, #ff0000);
+        box-shadow: 0 0 8px #ff3333;
+    }
+
+    #startScreen, #gameOverScreen {
+        position: absolute;
+        inset: 0;
+        background: rgba(0,0,0,0.8);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 20px;
+    }
+
+    #startScreen h1 {
+        font-size: 32px;
+        margin-bottom: 15px;
+    }
+
+    #gameOverScreen h2 {
+        margin-bottom: 10px;
+    }
+
+    button {
+        padding: 12px 25px;
+        margin-top: 10px;
+        background: #00aaff;
+        border: none;
+        border-radius: 6px;
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+    }
+
+    #scoreDisplay {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        font-size: 18px;
+    }
+</style>
+</head>
+
+<body>
+<div id="gameContainer">
+    <div id="player"></div>
+    <div id="scoreDisplay">Score: 0</div>
+
+    <!-- Start Screen -->
+    <div id="startScreen">
+        <h1>📘 CSE SUBJECT CATCHER 🎓</h1>
+        <p>Catch important CSE subjects to gain knowledge (and points!).</p>
+        <p>Avoid academic hazards like Backlogs & Low Attendance!</p>
+        <button onclick="startGame()">Start Game</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameOverScreen" style="display:none;">
+        <h2>Game Over!</h2>
+        <p id="finalScore"></p>
+        <button onclick="restartGame()">Play Again</button>
+    </div>
+</div>
+
+<script>
+let container = document.getElementById("gameContainer");
+let player = document.getElementById("player");
+let startScreen = document.getElementById("startScreen");
+let gameOverScreen = document.getElementById("gameOverScreen");
+let scoreDisplay = document.getElementById("scoreDisplay");
+let finalScore = document.getElementById("finalScore");
+
+let score = 0;
+let gameRunning = false;
+let objects = [];
+let spawnInterval;
+let gameLoop;
+
+const subjects = [
+    "DSA", "OS", "DBMS", "CN", "AI/ML", "OOPS",
+    "SE", "COA", "Maths", "Python", "Java", "Cyber Sec"
+];
+
+const hazards = [
+    "Backlog", "Re-Exam", "Low Attendance", " Surprise Test"
+];
+
+function startGame() {
+    startScreen.style.display = "none";
+    gameOverScreen.style.display = "none";
+    score = 0;
+    scoreDisplay.textContent = "Score: 0";
+    gameRunning = true;
+
+    spawnInterval = setInterval(spawnObject, 800);
+    gameLoop = setInterval(updateObjects, 20);
+}
+
+function restartGame() {
+    objects.forEach(obj => obj.el.remove());
+    objects = [];
+    startGame();
+}
+
+document.addEventListener("mousemove", e => {
+    let rect = container.getBoundingClientRect();
+    let px = e.clientX - rect.left - player.offsetWidth/2;
+    if (px >= 0 && px <= container.offsetWidth - player.offsetWidth) {
+        player.style.left = px + "px";
+    }
+});
+
+document.addEventListener("keydown", e => {
+    let left = parseInt(player.style.left || 0);
+    if (e.key === "ArrowLeft") left -= 20;
+    else if (e.key === "ArrowRight") left += 20;
+    left = Math.max(0, Math.min(left, container.offsetWidth - player.offsetWidth));
+    player.style.left = left + "px";
+});
+
+function spawnObject() {
+    if (!gameRunning) return;
+
+    let isShard = Math.random() < 0.25;
+    let el = document.createElement("div");
+    el.className = isShard ? "shard" : "orb";
+
+    el.textContent = isShard
+        ? hazards[Math.floor(Math.random() * hazards.length)]
+        : subjects[Math.floor(Math.random() * subjects.length)];
+
+    let x = Math.floor(Math.random() * (container.offsetWidth - 60));
+    el.style.left = x + "px";
+    el.style.top = "0px";
+    container.appendChild(el);
+
+    objects.push({
+        el: el,
+        y: 0,
+        speed: isShard ? 5 : 3,
+        shard: isShard
+    });
+}
+
+function updateObjects() {
+    if (!gameRunning) return;
+
+    objects.forEach((obj, index) => {
+        obj.y += obj.speed;
+        obj.el.style.top = obj.y + "px";
+
+        let px = parseInt(player.style.left);
+        let py = container.offsetHeight - 60;
+
+        if (
+            obj.y + 55 >= py &&
+            obj.y <= py + 40 &&
+            obj.el.offsetLeft + 55 >= px &&
+            obj.el.offsetLeft <= px + 80
+        ) {
+            if (obj.shard) {
+                endGame();
+                return;
+            } else {
+                score++;
+                scoreDisplay.textContent = "Score: " + score;
+                obj.el.remove();
+                objects.splice(index, 1);
+            }
+        }
+
+        if (obj.y > container.offsetHeight) {
+            obj.el.remove();
+            objects.splice(index, 1);
+        }
+    });
+}
+
+function endGame() {
+    gameRunning = false;
+    clearInterval(spawnInterval);
+    clearInterval(gameLoop);
+
+    finalScore.textContent = "Your Score: " + score;
+    gameOverScreen.style.display = "flex";
+}
+</script>
+
+</body>
+</html>
